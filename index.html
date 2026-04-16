@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Brew Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #F5F0E8;
+  --parchment: #EDE5D4;
+  --espresso: #2C1A0E;
+  --roast: #5C3317;
+  --caramel: #C17F3A;
+  --mist: #8B7355;
+  --foam: #FAF6EF;
+  --border: rgba(92,51,23,0.15);
+  --bstrong: rgba(92,51,23,0.28);
+  --green: #0F6E56;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: var(--cream); color: var(--espresso); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+.page { max-width: 480px; margin: 0 auto; padding: 0 0 80px; }
+
+/* Header */
+.header { background: var(--espresso); padding: 52px 24px 30px; text-align: center; }
+.eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--caramel); margin-bottom: 10px; }
+.header h1 { font-family: 'Playfair Display', serif; font-size: 2.1rem; font-weight: 600; color: var(--cream); line-height: 1.2; }
+.header p { font-size: 13px; color: rgba(245,240,232,.45); margin-top: 8px; }
+
+/* Cards */
+.card { margin: 16px 16px 0; background: var(--foam); border: 0.5px solid var(--border); border-radius: 20px; padding: 22px 20px; }
+.card.dimmed { opacity: .4; pointer-events: none; transition: opacity .3s; }
+
+/* API setup card */
+.setup-label { font-size: 15px; font-weight: 500; color: var(--espresso); margin-bottom: 6px; }
+.setup-sub { font-size: 13px; color: var(--mist); line-height: 1.7; margin-bottom: 14px; }
+.setup-sub a { color: var(--caramel); text-decoration: none; font-weight: 500; }
+
+.steps-box { background: var(--parchment); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.steps-box p { font-size: 13px; color: var(--mist); line-height: 1.9; }
+.steps-box strong { color: var(--espresso); font-weight: 500; }
+
+.api-row { display: flex; gap: 8px; }
+.api-row input {
+  flex: 1; padding: 14px; border: 0.5px solid var(--bstrong);
+  border-radius: 12px; background: var(--cream);
+  font-family: 'DM Sans', sans-serif; font-size: 14px;
+  color: var(--espresso); outline: none; letter-spacing: .03em;
+}
+.api-row input::placeholder { color: var(--mist); opacity: .6; }
+.api-row input:focus { border-color: var(--caramel); }
+.btn-save { padding: 14px 20px; background: var(--roast); color: var(--cream); border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.key-ok { display: none; font-size: 13px; color: var(--green); font-weight: 500; margin-top: 10px; }
+.key-err { display: none; font-size: 13px; color: #991B1B; margin-top: 10px; line-height: 1.6; }
+
+/* Step badge row */
+.badge-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.badge { width: 32px; height: 32px; border-radius: 50%; background: var(--parchment); border: 1px solid var(--bstrong); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; color: var(--mist); flex-shrink: 0; }
+.badge.active { background: var(--caramel); color: var(--foam); border-color: var(--caramel); }
+.badge.done { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+.badge-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--espresso); }
+.badge-sub { font-size: 13px; color: var(--mist); margin-top: 2px; }
+
+/* Inputs */
+input[type="text"] { width: 100%; padding: 15px 16px; border: 0.5px solid var(--bstrong); border-radius: 14px; background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 16px; color: var(--espresso); outline: none; margin-bottom: 14px; }
+input[type="text"]::placeholder { color: var(--mist); opacity: .6; }
+input[type="text"]:focus { border-color: var(--caramel); }
+
+/* Buttons */
+.btn { width: 100%; padding: 16px; background: var(--espresso); color: var(--cream); border: none; border-radius: 14px; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 500; cursor: pointer; transition: opacity .15s; }
+.btn:active { opacity: .8; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn-ghost { display: block; width: calc(100% - 32px); margin: 14px 16px 0; padding: 15px; background: transparent; color: var(--mist); border: 0.5px solid var(--bstrong); border-radius: 14px; font-family: 'DM Sans', sans-serif; font-size: 15px; cursor: pointer; text-align: center; }
+
+/* Toggle pills */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { padding: 11px 18px; border: 0.5px solid var(--bstrong); border-radius: 100px; background: var(--cream); color: var(--espresso); font-family: 'DM Sans', sans-serif; font-size: 15px; cursor: pointer; transition: all .15s; }
+.pill:active { transform: scale(.97); }
+.pill.on { background: var(--espresso); color: var(--cream); border-color: var(--espresso); font-weight: 500; }
+
+/* Pref rows */
+.prow { margin-bottom: 22px; }
+.plabel { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mist); display: block; margin-bottom: 10px; }
+.slider-row { display: flex; align-items: center; gap: 12px; }
+input[type=range] { flex: 1; height: 5px; -webkit-appearance: none; background: var(--bstrong); border-radius: 3px; outline: none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--espresso); cursor: pointer; border: 3px solid var(--cream); box-shadow: 0 0 0 1px var(--espresso); }
+.slabel { font-size: 13px; color: var(--mist); }
+
+/* Timemore badge */
+.tm-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(193,127,58,.1); border: 0.5px solid rgba(193,127,58,.3); border-radius: 100px; padding: 9px 16px; margin-bottom: 20px; }
+.tm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--caramel); flex-shrink: 0; }
+.tm-badge span { font-size: 14px; color: var(--roast); font-weight: 500; }
+
+/* Bean profile */
+.bean-name { font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 8px; }
+.bean-desc { font-size: 15px; color: var(--mist); line-height: 1.7; margin-bottom: 16px; }
+.attr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.attr { background: var(--parchment); border-radius: 12px; padding: 12px 14px; }
+.attr .al { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mist); margin-bottom: 4px; }
+.attr .av { font-size: 16px; font-weight: 500; }
+.flavor-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.ftag { background: rgba(193,127,58,.1); color: var(--roast); font-size: 13px; padding: 6px 13px; border-radius: 100px; border: 0.5px solid rgba(193,127,58,.25); }
+
+/* Recipe */
+.rsec { margin-bottom: 24px; }
+.rhead { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mist); padding-bottom: 10px; border-bottom: 0.5px solid var(--border); margin-bottom: 14px; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pcell { background: var(--parchment); border-radius: 14px; padding: 14px; }
+.pcell.full { grid-column: 1/-1; }
+.plb { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--mist); margin-bottom: 6px; }
+.pvl { font-size: 20px; font-weight: 500; margin-bottom: 6px; line-height: 1.2; }
+.pwy { font-size: 13px; color: var(--mist); line-height: 1.6; }
+
+.bstep { display: flex; gap: 14px; margin-bottom: 16px; }
+.bnum { width: 28px; height: 28px; border-radius: 50%; background: var(--espresso); color: var(--cream); font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.btitle { font-size: 17px; font-weight: 500; margin-bottom: 4px; }
+.bdesc { font-size: 14px; color: var(--mist); line-height: 1.65; }
+
+.tip { background: rgba(193,127,58,.08); border: 0.5px solid rgba(193,127,58,.28); border-radius: 14px; padding: 16px; font-size: 15px; color: var(--roast); line-height: 1.7; }
+
+/* Loading */
+.loading { display: flex; align-items: center; gap: 10px; padding: 14px 0; font-size: 14px; color: var(--mist); }
+.dots { display: flex; gap: 5px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--caramel); animation: blink 1.2s infinite; }
+.dot:nth-child(2){animation-delay:.2s} .dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+
+.errbox { background: #FEF2F2; color: #991B1B; border: 0.5px solid #FCA5A5; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.8; margin-top: 12px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="eyebrow">Timemore C3 · Brew Guide</div>
+    <h1>Coffee Brew<br>Assistant</h1>
+    <p>Bean in → Perfect recipe out</p>
+  </div>
+
+  <!-- API Setup -->
+  <div class="card" id="setupCard">
+    <div class="setup-label">Connect your API key</div>
+    <div class="setup-sub">
+      Get a free key at
+      <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+      → sign in → click <strong>API Keys</strong> → <strong>Create Key</strong>
+    </div>
+    <div class="steps-box">
+      <p>
+        <strong>Your key looks like this:</strong><br>
+        sk-ant-api03-XXXX…XXXX<br><br>
+        <strong>Steps:</strong><br>
+        1. Open console.anthropic.com<br>
+        2. Sign in or create free account<br>
+        3. Left menu → <strong>API Keys</strong><br>
+        4. Click <strong>+ Create Key</strong><br>
+        5. Copy the full key → paste below
+      </p>
+    </div>
+    <div class="api-row">
+      <input type="text" id="apiKey" placeholder="sk-ant-api03-…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+      <button class="btn-save" onclick="saveKey()">Save</button>
+    </div>
+    <div class="key-ok" id="keyOk">✓ Key saved — ready to brew</div>
+    <div class="key-err" id="keyErr"></div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card" id="card1">
+    <div class="badge-row">
+      <div class="badge active">1</div>
+      <div>
+        <div class="badge-title">Your coffee bean</div>
+        <div class="badge-sub">Name, origin, or brand</div>
+      </div>
+    </div>
+    <input type="text" id="beanInput" placeholder="e.g. Ethiopia Yirgacheffe…" />
+    <button class="btn" id="beanBtn" onclick="searchBean()">Search bean →</button>
+    <div id="beanLoading" class="loading hidden">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      <span>Looking up your bean…</span>
+    </div>
+    <div id="beanErr" class="errbox hidden"></div>
+  </div>
+
+  <!-- Bean result -->
+  <div class="card hidden" id="card2">
+    <div class="badge-row">
+      <div class="badge done">1</div>
+      <div><div class="badge-title" id="beanTitle">Bean profile</div></div>
+    </div>
+    <div id="beanCard"></div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card hidden" id="card3">
+    <div class="badge-row">
+      <div class="badge active">2</div>
+      <div>
+        <div class="badge-title">Brew setup</div>
+        <div class="badge-sub">Dose &amp; method</div>
+      </div>
+    </div>
+    <div class="tm-badge"><div class="tm-dot"></div><span>Timemore C3 hand grinder</span></div>
+    <div class="prow">
+      <span class="plabel">Dose — <span id="gramLabel">15g</span></span>
+      <div class="slider-row">
+        <span class="slabel">8g</span>
+        <input type="range" min="8" max="30" value="15" step="1" id="gramSlider"
+          oninput="document.getElementById('gramLabel').textContent=this.value+'g'">
+        <span class="slabel">30g</span>
+      </div>
+    </div>
+    <div class="prow" style="margin-bottom:18px">
+      <span class="plabel">Brew method</span>
+      <div class="pills">
+        <button class="pill" id="m-v60" onclick="selM('v60')">V60</button>
+        <button class="pill" id="m-phin" onclick="selM('phin')">Phin</button>
+        <button class="pill" id="m-aeropress" onclick="selM('aeropress')">AeroPress</button>
+        <button class="pill" id="m-moka" onclick="selM('moka')">Moka Pot</button>
+      </div>
+    </div>
+    <button class="btn" id="recipeBtn" onclick="buildRecipe()">Generate recipe →</button>
+    <div id="recipeLoading" class="loading hidden">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      <span>Building your formula…</span>
+    </div>
+    <div id="recipeErr" class="errbox hidden"></div>
+  </div>
+
+  <!-- Recipe -->
+  <div class="card hidden" id="card4">
+    <div class="badge-row">
+      <div class="badge done">3</div>
+      <div><div class="badge-title" id="recipeTitle">Brew formula</div></div>
+    </div>
+    <div id="recipeCard"></div>
+  </div>
+
+  <button class="btn-ghost hidden" id="resetBtn" onclick="reset()">Start over</button>
+
+</div>
+<script>
+let apiKey='', method='', beanData={};
+
+function saveKey(){
+  const raw = document.getElementById('apiKey').value.replace(/[\s"'`]/g,'');
+  document.getElementById('keyOk').style.display='none';
+  document.getElementById('keyErr').style.display='none';
+  if(!raw){ showKErr('Please paste your API key.'); return; }
+  if(!raw.startsWith('sk-ant-')){ showKErr('Key must start with sk-ant- — make sure you copied the full key.'); return; }
+  if(raw.length < 40){ showKErr('Key is too short — copy the entire key from the console.'); return; }
+  apiKey = raw;
+  document.getElementById('apiKey').value = raw;
+  document.getElementById('keyOk').style.display='block';
+}
+function showKErr(m){ const e=document.getElementById('keyErr'); e.textContent=m; e.style.display='block'; }
+
+function selM(m){
+  ['v60','phin','aeropress','moka'].forEach(x=>document.getElementById('m-'+x).classList.remove('on'));
+  document.getElementById('m-'+m).classList.add('on');
+  method=m;
+}
+
+function friendly(msg){
+  if(!msg) return 'Something went wrong. Try again.';
+  const m = msg.toLowerCase();
+  if(m.includes('invalid') && m.includes('key'))
+    return 'Invalid API key. Re-copy your key from console.anthropic.com → API Keys and paste it again.';
+  if(m.includes('auth'))
+    return 'Authentication failed. Your key may be expired — create a new one at console.anthropic.com.';
+  if(m.includes('credit')||m.includes('quota')||m.includes('billing'))
+    return 'No credits remaining. Add credits at console.anthropic.com → Billing.';
+  if(m.includes('overload'))
+    return 'API is busy — wait a few seconds and try again.';
+  if(m.includes('fetch')||m.includes('network'))
+    return 'Network error. Make sure this page is served from a URL (not opened as a local file).';
+  return msg;
+}
+
+async function callClaude(sys, user){
+  if(!apiKey) throw new Error('Save your API key first.');
+  const r = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'content-type':'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body: JSON.stringify({
+      model:'claude-haiku-4-5-20251001',
+      max_tokens:1500,
+      system: sys,
+      messages:[{role:'user',content:user}]
+    })
+  });
+  if(!r.ok){
+    const e=await r.json().catch(()=>({}));
+    throw new Error(e?.error?.message||e?.error?.type||'HTTP '+r.status);
+  }
+  const d=await r.json();
+  return d.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+}
+
+function getJSON(raw){
+  const m=raw.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error('Bad response — try again.');
+  return JSON.parse(m[0]);
+}
+
+async function searchBean(){
+  const bean=document.getElementById('beanInput').value.trim();
+  if(!bean) return;
+  if(!apiKey){
+    document.getElementById('beanErr').textContent='Save your API key first.';
+    document.getElementById('beanErr').classList.remove('hidden'); return;
+  }
+  document.getElementById('beanBtn').disabled=true;
+  document.getElementById('beanLoading').classList.remove('hidden');
+  document.getElementById('beanErr').classList.add('hidden');
+  try{
+    const raw=await callClaude(
+      'You are a specialty coffee expert. Output ONLY raw JSON. No markdown. Start with { end with }.',
+      `Coffee: "${bean}". Return: {"beanName":"full name","origin":"country/region","process":"washed|natural|honey|other","roastLevel":"light|medium-light|medium|medium-dark|dark","bodyLevel":"light|medium|full","acidityLevel":"low|medium|high|bright","flavorNotes":["note1","note2","note3","note4"],"description":"1 sentence what to expect in the cup"}`
+    );
+    beanData=getJSON(raw);
+    renderBean(beanData);
+    document.getElementById('card1').classList.add('dimmed');
+    document.getElementById('card2').classList.remove('hidden');
+    document.getElementById('card3').classList.remove('hidden');
+    document.getElementById('card2').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    document.getElementById('beanErr').textContent=friendly(e.message);
+    document.getElementById('beanErr').classList.remove('hidden');
+  }finally{
+    document.getElementById('beanLoading').classList.add('hidden');
+    document.getElementById('beanBtn').disabled=false;
+  }
+}
+
+function renderBean(d){
+  document.getElementById('beanTitle').textContent=d.beanName||'Bean profile';
+  const tags=(d.flavorNotes||[]).map(n=>`<span class="ftag">${n}</span>`).join('');
+  document.getElementById('beanCard').innerHTML=`
+    <div class="bean-name">${d.beanName||''}</div>
+    <p class="bean-desc">${d.description||''}</p>
+    <div class="attr-grid">
+      <div class="attr"><div class="al">Origin</div><div class="av">${d.origin||'—'}</div></div>
+      <div class="attr"><div class="al">Process</div><div class="av">${d.process||'—'}</div></div>
+      <div class="attr"><div class="al">Roast</div><div class="av">${d.roastLevel||'—'}</div></div>
+      <div class="attr"><div class="al">Acidity</div><div class="av">${d.acidityLevel||'—'}</div></div>
+    </div>
+    <div class="flavor-row">${tags}</div>`;
+}
+
+async function buildRecipe(){
+  if(!method){
+    document.getElementById('recipeErr').textContent='Pick a brew method first.';
+    document.getElementById('recipeErr').classList.remove('hidden'); return;
+  }
+  document.getElementById('recipeErr').classList.add('hidden');
+  document.getElementById('recipeBtn').disabled=true;
+  document.getElementById('recipeLoading').classList.remove('hidden');
+  const grams=document.getElementById('gramSlider').value;
+  try{
+    const raw=await callClaude(
+      'You are a precision coffee brewing expert. Output ONLY raw JSON. No markdown. Start with { end with }.',
+      `Bean: ${JSON.stringify(beanData)}
+Grinder: Timemore C3 (stepless burr hand grinder)
+Dose: ${grams}g, Method: ${method}
+Return: {"title":"bean + method","waterTemp":{"value":"°C","why":"1 short sentence"},"grindSize":{"value":"Timemore C3 click number e.g. 18 clicks","why":"1 short sentence"},"waterAmount":{"value":"ml + ratio","why":"1 short sentence"},"bloomTime":{"value":"seconds or N/A","why":"1 short sentence"},"totalBrewTime":{"value":"min:sec range","why":"1 short sentence"},"pourMethod":{"value":"e.g. 3 × 80ml","why":"1 short sentence"},"brewSteps":[{"title":"action","description":"1 short sentence"}],"proTip":"1 sentence for Timemore C3 + this bean"}
+4-5 brewSteps. Keep ALL text short — user reads while actively brewing.`
+    );
+    const recipe=getJSON(raw);
+    renderRecipe(recipe);
+    document.getElementById('card3').classList.add('dimmed');
+    document.getElementById('card4').classList.remove('hidden');
+    document.getElementById('resetBtn').classList.remove('hidden');
+    document.getElementById('card4').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    document.getElementById('recipeErr').textContent=friendly(e.message);
+    document.getElementById('recipeErr').classList.remove('hidden');
+  }finally{
+    document.getElementById('recipeLoading').classList.add('hidden');
+    document.getElementById('recipeBtn').disabled=false;
+  }
+}
+
+function renderRecipe(r){
+  document.getElementById('recipeTitle').textContent=r.title||'Brew formula';
+  const params=[
+    {k:'waterTemp',l:'Water temp'},{k:'grindSize',l:'C3 clicks'},
+    {k:'waterAmount',l:'Water'},{k:'bloomTime',l:'Bloom'},
+    {k:'totalBrewTime',l:'Total time'},{k:'pourMethod',l:'Pour'}
+  ];
+  const grid=params.map((p,i)=>`
+    <div class="pcell${i>=4?' full':''}">
+      <div class="plb">${p.l}</div>
+      <div class="pvl">${r[p.k]?.value||'—'}</div>
+      <div class="pwy">${r[p.k]?.why||''}</div>
+    </div>`).join('');
+  const steps=(r.brewSteps||[]).map((s,i)=>`
+    <div class="bstep">
+      <div class="bnum">${i+1}</div>
+      <div><div class="btitle">${s.title}</div><div class="bdesc">${s.description}</div></div>
+    </div>`).join('');
+  document.getElementById('recipeCard').innerHTML=`
+    <div class="rsec"><div class="rhead">Parameters</div><div class="pgrid">${grid}</div></div>
+    <div class="rsec"><div class="rhead">Brew steps</div>${steps}</div>
+    ${r.proTip?`<div class="rsec"><div class="rhead">Timemore C3 tip</div><div class="tip">${r.proTip}</div></div>`:''}`;
+}
+
+function reset(){
+  ['card2','card3','card4'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById('card1').classList.remove('dimmed');
+  document.getElementById('resetBtn').classList.add('hidden');
+  document.getElementById('beanInput').value='';
+  beanData={};method='';
+  ['v60','phin','aeropress','moka'].forEach(x=>document.getElementById('m-'+x).classList.remove('on'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
